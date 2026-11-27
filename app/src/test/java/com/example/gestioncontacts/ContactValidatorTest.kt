@@ -2,6 +2,7 @@ package com.example.gestioncontacts
 
 import com.example.gestioncontacts.ContactValidator.CoordError
 import com.example.gestioncontacts.ContactValidator.CoordValidationResult
+import com.example.gestioncontacts.data.Contact
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

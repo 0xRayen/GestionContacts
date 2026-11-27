@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Patterns
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -14,16 +15,23 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.commit
+import androidx.lifecycle.lifecycleScope
+import com.example.gestioncontacts.data.Contact
+import com.example.gestioncontacts.data.PhotoStorageHelper
 import com.example.gestioncontacts.databinding.FragmentDetailContactBinding
+import com.example.gestioncontacts.prefs.PreferencesManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Fragment de consultation et modification d'un contact (TP5-3).
- * Gère les actions téléphone, e-mail, galerie, caméra, coordonnées GPS et ouverture de la carte.
+ * Fragment de création, consultation, modification et suppression d'un contact (TP5-4).
  */
 class DetailContactFragment : Fragment() {
 
@@ -32,24 +40,16 @@ class DetailContactFragment : Fragment() {
 
     private val viewModel: ContactViewModel by activityViewModels()
 
-    private var contactId: Long = -1L
+    private var contactId: Long = 0L
     private var currentPhotoUri: String? = null
     private var pendingCameraUri: String? = null
+    private var donneesInitialisees: Boolean = false
 
     private val galerieLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            try {
-                requireContext().contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: Exception) {
-                // Certains fournisseurs ne prennent pas en charge la permission persistante
-            }
-            currentPhotoUri = uri.toString()
-            ContactRecyclerAdapter.afficherPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
+            copierEtAfficherPhoto(uri)
         } else {
             Toast.makeText(
                 requireContext(),
@@ -62,9 +62,10 @@ class DetailContactFragment : Fragment() {
     private val cameraLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { succes: Boolean ->
-        if (succes && pendingCameraUri != null) {
-            currentPhotoUri = pendingCameraUri
-            ContactRecyclerAdapter.afficherPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
+        val uriCapturee = pendingCameraUri?.let { Uri.parse(it) }
+        pendingCameraUri = null
+        if (succes && uriCapturee != null) {
+            copierEtAfficherPhoto(uriCapturee)
         } else {
             Toast.makeText(
                 requireContext(),
@@ -72,7 +73,6 @@ class DetailContactFragment : Fragment() {
                 Toast.LENGTH_SHORT
             ).show()
         }
-        pendingCameraUri = null
     }
 
     private val permissionCameraLauncher = registerForActivityResult(
@@ -91,7 +91,12 @@ class DetailContactFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        contactId = requireArguments().getLong(ARG_CONTACT_ID, -1L)
+        contactId = arguments?.getLong(ARG_CONTACT_ID, 0L) ?: 0L
+        if (savedInstanceState != null) {
+            donneesInitialisees = savedInstanceState.getBoolean(STATE_DONNEES_INITIALISEES, false)
+            currentPhotoUri = savedInstanceState.getString(STATE_PHOTO_URI)
+            pendingCameraUri = savedInstanceState.getString(STATE_PENDING_CAMERA_URI)
+        }
     }
 
     override fun onCreateView(
@@ -106,38 +111,62 @@ class DetailContactFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val contact = viewModel.getContactById(contactId)
-        if (contact == null) {
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.err_contact_introuvable),
-                Toast.LENGTH_SHORT
-            ).show()
-            parentFragmentManager.popBackStack()
-            return
-        }
+        binding.btnSupprimer.isVisible = contactId > 0L
 
-        if (savedInstanceState == null) {
-            binding.etNom.setText(contact.nom)
-            binding.etPrenom.setText(contact.prenom)
-            binding.etTelephone.setText(contact.telephone)
-            binding.etEmail.setText(contact.email)
-            binding.etLatitude.setText(contact.latitude?.toString().orEmpty())
-            binding.etLongitude.setText(contact.longitude?.toString().orEmpty())
-            currentPhotoUri = contact.photoUri
+        if (donneesInitialisees) {
+            PhotoStorageHelper.chargerPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
+        } else if (contactId > 0L) {
+            viewModel.chargerContactParId(contactId) { contact ->
+                if (_binding == null) return@chargerContactParId
+                if (contact == null) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.err_contact_introuvable),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    parentFragmentManager.popBackStack()
+                    return@chargerContactParId
+                }
+                binding.etNom.setText(contact.nom)
+                binding.etPrenom.setText(contact.prenom)
+                binding.etTelephone.setText(contact.telephone)
+                binding.etEmail.setText(contact.email.orEmpty())
+                binding.etLatitude.setText(contact.latitude?.toString().orEmpty())
+                binding.etLongitude.setText(contact.longitude?.toString().orEmpty())
+                currentPhotoUri = contact.photoUri
+                donneesInitialisees = true
+                PhotoStorageHelper.chargerPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
+            }
         } else {
-            currentPhotoUri = savedInstanceState.getString(STATE_PHOTO_URI)
-            pendingCameraUri = savedInstanceState.getString(STATE_PENDING_CAMERA_URI)
+            donneesInitialisees = true
+            PhotoStorageHelper.chargerPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
         }
 
-        ContactRecyclerAdapter.afficherPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
         configurerBoutons()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        appliquerPreferences()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_DONNEES_INITIALISEES, donneesInitialisees)
         outState.putString(STATE_PHOTO_URI, currentPhotoUri)
         outState.putString(STATE_PENDING_CAMERA_URI, pendingCameraUri)
+    }
+
+    fun estModeCreation(): Boolean =
+        (arguments?.getLong(ARG_CONTACT_ID, 0L) ?: 0L) == 0L
+
+    private fun appliquerPreferences() {
+        val prefs = PreferencesManager(requireContext()).lirePreferences()
+        binding.etNom.setTextSize(TypedValue.COMPLEX_UNIT_SP, prefs.taillePoliceSp)
+        binding.etNom.setTextColor(prefs.couleurTexte)
+        binding.etPrenom.setTextSize(TypedValue.COMPLEX_UNIT_SP, prefs.taillePoliceSp)
+        binding.etPrenom.setTextColor(prefs.couleurTexte)
+        binding.etTelephone.setTextSize(TypedValue.COMPLEX_UNIT_SP, prefs.taillePoliceSp)
     }
 
     private fun configurerBoutons() {
@@ -146,8 +175,29 @@ class DetailContactFragment : Fragment() {
         binding.btnGalerie.setOnClickListener { choisirPhotoGalerie() }
         binding.btnCamera.setOnClickListener { verifierEtOuvrirCamera() }
         binding.btnVoirCarte.setOnClickListener { ouvrirCarte() }
-        binding.btnEnregistrer.setOnClickListener { enregistrerModifications() }
+        binding.btnEnregistrer.setOnClickListener { enregistrerContact() }
         binding.btnAnnuler.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.btnSupprimer.setOnClickListener { confirmerSuppression() }
+    }
+
+    private fun copierEtAfficherPhoto(sourceUri: Uri) {
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val cheminInterne = withContext(Dispatchers.IO) {
+                PhotoStorageHelper.copierImageStockageInterne(appContext, sourceUri)
+            }
+            if (_binding == null) return@launch
+            if (cheminInterne != null) {
+                currentPhotoUri = cheminInterne
+                PhotoStorageHelper.chargerPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.err_copie_photo),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     private fun lancerAppel() {
@@ -235,7 +285,7 @@ class DetailContactFragment : Fragment() {
         val ctx = requireContext()
         try {
             val dossierImages = File(ctx.cacheDir, "images").apply { mkdirs() }
-            val fichierPhoto = File(dossierImages, "contact_${System.currentTimeMillis()}.jpg")
+            val fichierPhoto = File(dossierImages, "capture_${System.currentTimeMillis()}.jpg")
             val uri = FileProvider.getUriForFile(
                 ctx,
                 "${ctx.packageName}.fileprovider",
@@ -312,7 +362,7 @@ class DetailContactFragment : Fragment() {
         Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
     }
 
-    private fun enregistrerModifications() {
+    private fun enregistrerContact() {
         val nom = binding.etNom.text?.toString().orEmpty().trim()
         val prenom = binding.etPrenom.text?.toString().orEmpty().trim()
         val telephone = binding.etTelephone.text?.toString().orEmpty().trim()
@@ -366,23 +416,62 @@ class DetailContactFragment : Fragment() {
             else -> null to null
         }
 
-        val contactMisAJour = Contact(
+        val contact = Contact(
             id = contactId,
             nom = nom,
             prenom = prenom,
             telephone = telephone,
-            email = email,
+            email = email.ifEmpty { null },
             photoUri = currentPhotoUri,
             latitude = lat,
             longitude = lng
         )
-        viewModel.mettreAJourContact(contactMisAJour)
-        Toast.makeText(
-            requireContext(),
-            getString(R.string.msg_contact_enregistre),
-            Toast.LENGTH_SHORT
-        ).show()
-        parentFragmentManager.popBackStack()
+
+        viewModel.enregistrerContact(contact) { succes ->
+            if (!isAdded) return@enregistrerContact
+            if (succes) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.msg_contact_enregistre),
+                    Toast.LENGTH_SHORT
+                ).show()
+                parentFragmentManager.popBackStack()
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.err_enregistrement_bdd),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun confirmerSuppression() {
+        if (contactId <= 0L) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_suppression_titre)
+            .setMessage(R.string.dialog_suppression_message)
+            .setNegativeButton(R.string.btn_annuler, null)
+            .setPositiveButton(R.string.btn_supprimer) { _, _ ->
+                viewModel.supprimerContact(contactId) { succes ->
+                    if (!isAdded) return@supprimerContact
+                    if (succes) {
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.msg_contact_supprime),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        parentFragmentManager.popBackStack()
+                    } else {
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.err_suppression_bdd),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .show()
     }
 
     override fun onDestroyView() {
@@ -392,12 +481,15 @@ class DetailContactFragment : Fragment() {
 
     companion object {
         private const val ARG_CONTACT_ID = "arg_contact_id"
+        private const val STATE_DONNEES_INITIALISEES = "state_donnees_initialisees"
         private const val STATE_PHOTO_URI = "state_photo_uri"
         private const val STATE_PENDING_CAMERA_URI = "state_pending_camera_uri"
 
         fun newInstance(contactId: Long): DetailContactFragment =
             DetailContactFragment().apply {
-                arguments = bundleOf(ARG_CONTACT_ID to contactId)
+                arguments = Bundle().apply {
+                    putLong(ARG_CONTACT_ID, contactId)
+                }
             }
     }
 }

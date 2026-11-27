@@ -1,26 +1,23 @@
-# GestionContacts — TP5-3 (Version 3)
+# GestionContacts — Application progressive (TP5-2 → TP5-3 → TP5-4)
 
-Évolution de l'application de gestion de contacts vers une architecture mono-activité à fragments dynamiques, `RecyclerView` filtrable, `ViewModel` partagé avec `StateFlow` et intégration du SDK Google Maps.
+Application Android en Kotlin avec interfaces XML évoluant progressivement à travers trois TPs :
+- **Branche `tp5-2-v2` (tag `v2-tp5-2`)** : TP5-2 — deux activités (`MainActivity`, `DetailActivity`), `ListView` personnalisée, Intents implicites, galerie et caméra.
+- **Branche `tp5-3-v3` (tag `v3-tp5-3`)** : TP5-3 — activité unique + fragments dynamiques, `RecyclerView` filtrable, `ContactViewModel` (`StateFlow`), coordonnées GPS et Google Maps.
+- **Branche `tp5-4-v4` / `main` (tag `v4-tp5-4`)** : TP5-4 — persistance SQLite native (`contacts.db`), CRUD complet hors thread principal, copie locale des photos dans `filesDir`, et préférences utilisateur (`PreferenceFragmentCompat` + `SharedPreferences`).
 
-## Nouveautés (Version 3)
-- **Activité unique (`MainActivity`)** avec `FragmentContainerView` et `MaterialToolbar`.
-- **Trois fragments dynamiques** : `ListeContactsFragment`, `DetailContactFragment`, `CarteContactFragment`.
-- **`RecyclerView` + `ListAdapter` (`DiffUtil`)** remplaçant la `ListView`, avec barre de recherche temps réel insensible à la casse (nom, prénom, téléphone).
-- **Communication entre fragments** : identifiant `contactId` passé via `Bundle`, état partagé et survie aux rotations assurés par `ContactViewModel` (`StateFlow`).
-- **Coordonnées GPS et Google Maps** : `latitude`/`longitude` (`Double?`) avec validation `[-90, 90]` et `[-180, 180]`, affichage sur `SupportMapFragment` avec marqueur et centrage.
-- **Sécurité de la clé API** : lue depuis `local.properties` (`MAPS_API_KEY`) via `manifestPlaceholders` (voir `local.properties.example`), jamais versionnée dans Git.
+## Architecture finale (Version 4)
+- `data/` : `Contact`, `ContactContract`, `ContactDbHelper`, `ContactDao`, `PhotoStorageHelper`
+- `prefs/` : `PreferencesManager`, `AppPreferences`
+- UI / Navigation : `MainActivity`, `ListeContactsFragment`, `DetailContactFragment`, `CarteContactFragment`, `ParametresFragment`, `ContactRecyclerAdapter`, `ContactViewModel`, `ContactValidator`
 
-## Branches Git du projet
-- `tp5-2-v2` (tag `v2-tp5-2`) : Version 2 (`MainActivity` + `DetailActivity` + `ListView`)
-- `tp5-3-v3` (tag `v3-tp5-3`) : Version 3 (Fragments + `RecyclerView` + Google Maps)
-
-## Configuration de la clé Google Maps
-Ajoutez dans `local.properties` (non suivi par Git) :
+## Configuration Google Maps (sans secret sur Git)
+Ajoutez votre clé API dans `local.properties` (exclu par `.gitignore`) :
 ```properties
 MAPS_API_KEY=VOTRE_CLE_API_GOOGLE_MAPS
 ```
+Un modèle est fourni dans `local.properties.example`.
 
-## Compilation et tests
+## Compilation et tests unitaires
 ```powershell
 ./gradlew assembleDebug testDebugUnitTest
 ```

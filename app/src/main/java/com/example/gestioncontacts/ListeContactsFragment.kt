@@ -1,9 +1,13 @@
 package com.example.gestioncontacts
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -14,11 +18,14 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.gestioncontacts.data.Contact
 import com.example.gestioncontacts.databinding.FragmentListeContactsBinding
+import com.example.gestioncontacts.prefs.PreferencesManager
 import kotlinx.coroutines.launch
 
 /**
- * Fragment principal affichant la liste filtrable des contacts dans une RecyclerView (TP5-3).
+ * Fragment principal affichant les contacts persistés en SQLite, le filtre de recherche,
+ * le bouton d'ajout « + » et l'appel rapide optionnel depuis la liste (TP5-4).
  */
 class ListeContactsFragment : Fragment() {
 
@@ -40,9 +47,12 @@ class ListeContactsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        adapter = ContactRecyclerAdapter { contact ->
-            ouvrirDetailContact(contact.id)
-        }
+        val preferencesInitiales = PreferencesManager(requireContext()).lirePreferences()
+        adapter = ContactRecyclerAdapter(
+            preferences = preferencesInitiales,
+            onContactClick = { contact -> ouvrirDetailContact(contact.id) },
+            onAppelerClick = { contact -> appelerDepuisListe(contact) }
+        )
 
         binding.rvContacts.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -56,12 +66,19 @@ class ListeContactsFragment : Fragment() {
             binding.etRecherche.setText(viewModel.requete.value)
         }
         binding.etRecherche.doAfterTextChanged { texte ->
-            viewModel.setRequete(texte?.toString().orEmpty())
+            val saisie = texte?.toString().orEmpty()
+            if (saisie != viewModel.requete.value) {
+                viewModel.setRequete(saisie)
+            }
+        }
+
+        binding.fabAjouter.setOnClickListener {
+            ouvrirDetailContact(0L)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.contactsFiltres.collect { contacts ->
+                viewModel.contacts.collect { contacts ->
                     adapter.submitList(contacts)
                     binding.tvVide.isVisible = contacts.isEmpty()
                 }
@@ -69,11 +86,40 @@ class ListeContactsFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val prefs = PreferencesManager(requireContext()).lirePreferences()
+        adapter.mettreAJourPreferences(prefs)
+        viewModel.chargerContacts()
+    }
+
     private fun ouvrirDetailContact(contactId: Long) {
         parentFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragment_container, DetailContactFragment.newInstance(contactId))
             addToBackStack(null)
+        }
+    }
+
+    private fun appelerDepuisListe(contact: Contact) {
+        val telephone = contact.telephone.trim()
+        if (telephone.isEmpty()) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.msg_telephone_vide),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telephone"))
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.msg_aucune_app_appel),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

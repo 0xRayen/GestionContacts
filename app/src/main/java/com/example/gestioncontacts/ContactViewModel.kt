@@ -1,42 +1,88 @@
 package com.example.gestioncontacts
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gestioncontacts.data.Contact
+import com.example.gestioncontacts.data.ContactDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * ViewModel partagé entre les Fragments via activityViewModels() (TP5-3).
- * Conserve la collection de contacts en mémoire et le filtre courant lors des rotations.
+ * ViewModel partagé entre les Fragments (TP5-4).
+ * Délègue toutes les opérations SQLite au ContactDao sur Dispatchers.IO.
  */
-class ContactViewModel : ViewModel() {
+class ContactViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _contacts = MutableStateFlow(demoContacts())
+    private val dao = ContactDao(application)
+
+    private val _contacts = MutableStateFlow<List<Contact>>(emptyList())
+    val contacts: StateFlow<List<Contact>> = _contacts.asStateFlow()
+
     private val _requete = MutableStateFlow("")
     val requete: StateFlow<String> = _requete.asStateFlow()
 
-    val contactsFiltres: StateFlow<List<Contact>> = combine(_contacts, _requete) { liste, q ->
-        liste.filter { ContactValidator.matchesFilter(it, q) }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = _contacts.value
-    )
+    private var chargementJob: Job? = null
+
+    init {
+        chargerContacts()
+    }
+
+    fun chargerContacts() {
+        chargementJob?.cancel()
+        chargementJob = viewModelScope.launch {
+            val filtre = _requete.value.trim()
+            val resultat = withContext(Dispatchers.IO) {
+                if (filtre.isEmpty()) dao.getAll() else dao.search(filtre)
+            }
+            _contacts.value = resultat
+        }
+    }
 
     fun setRequete(texte: String) {
         _requete.value = texte
+        chargerContacts()
     }
 
-    fun getContactById(id: Long): Contact? =
-        _contacts.value.firstOrNull { it.id == id }
+    fun chargerContactParId(id: Long, onResult: (Contact?) -> Unit) {
+        viewModelScope.launch {
+            val contact = withContext(Dispatchers.IO) {
+                dao.getById(id)
+            }
+            onResult(contact)
+        }
+    }
 
-    fun mettreAJourContact(contactMisAJour: Contact) {
-        _contacts.value = _contacts.value.map { contact ->
-            if (contact.id == contactMisAJour.id) contactMisAJour else contact
+    fun enregistrerContact(contact: Contact, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val succes = withContext(Dispatchers.IO) {
+                if (contact.id == 0L) {
+                    dao.insert(contact) != -1L
+                } else {
+                    dao.update(contact) > 0
+                }
+            }
+            if (succes) {
+                chargerContacts()
+            }
+            onResult(succes)
+        }
+    }
+
+    fun supprimerContact(id: Long, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val succes = withContext(Dispatchers.IO) {
+                dao.delete(id) > 0
+            }
+            if (succes) {
+                chargerContacts()
+            }
+            onResult(succes)
         }
     }
 }

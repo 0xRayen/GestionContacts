@@ -31,7 +31,7 @@
             android:id="@+id/tvNomComplet"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
@@ -40,8 +40,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textColor="@color/texte_secondaire"
-            android:textSize="14sp" />
+            android:textSize="16sp" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnAppelerLigne"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/bg_circle_call"
+        android:contentDescription="@string/desc_appeler_contact"
+        android:focusable="false"
+        android:padding="10dp"
+        android:scaleType="centerInside"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_call" />
 
     <ImageView
         android:layout_width="24dp"
