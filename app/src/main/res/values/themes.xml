@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.GestionContacts" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary_indigo</item>
+        <item name="colorPrimaryDark">@color/primary_indigo_dark</item>
+    </style>
+
+    <style name="Theme.GestionContacts" parent="Base.Theme.GestionContacts" />
+</resources>
