@@ -1,63 +1,52 @@
 package com.example.gestioncontacts
 
-import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.commit
+import androidx.fragment.app.replace
 import com.example.gestioncontacts.databinding.ActivityMainBinding
 
 /**
- * Activité principale (Version 2 / TP5-2) : affiche la liste des contacts
- * dans une ListView personnalisée et ouvre DetailActivity au clic sur un contact.
+ * Activité unique hébergeant les fragments dynamiques dans FragmentContainerView (TP5-3).
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private val contacts: MutableList<Contact> = demoContacts()
-    private lateinit var adapter: ContactListAdapter
-
-    private val detailLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data ?: return@registerForActivityResult
-            val id = data.getLongExtra(DetailActivity.EXTRA_ID, -1L)
-            val index = contacts.indexOfFirst { it.id == id }
-            if (index != -1) {
-                contacts[index] = Contact(
-                    id = id,
-                    nom = data.getStringExtra(DetailActivity.EXTRA_NOM).orEmpty(),
-                    prenom = data.getStringExtra(DetailActivity.EXTRA_PRENOM).orEmpty(),
-                    telephone = data.getStringExtra(DetailActivity.EXTRA_TELEPHONE).orEmpty(),
-                    email = data.getStringExtra(DetailActivity.EXTRA_EMAIL).orEmpty(),
-                    photoUri = data.getStringExtra(DetailActivity.EXTRA_PHOTO_URI)
-                )
-                adapter.notifyDataSetChanged()
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = ContactListAdapter(this, contacts)
-        binding.lvContacts.emptyView = binding.tvVide
-        binding.lvContacts.adapter = adapter
+        setSupportActionBar(binding.toolbar)
 
-        binding.lvContacts.setOnItemClickListener { _, _, position, _ ->
-            val contact = contacts[position]
-            val intent = Intent(this, DetailActivity::class.java).apply {
-                putExtra(DetailActivity.EXTRA_ID, contact.id)
-                putExtra(DetailActivity.EXTRA_NOM, contact.nom)
-                putExtra(DetailActivity.EXTRA_PRENOM, contact.prenom)
-                putExtra(DetailActivity.EXTRA_TELEPHONE, contact.telephone)
-                putExtra(DetailActivity.EXTRA_EMAIL, contact.email)
-                putExtra(DetailActivity.EXTRA_PHOTO_URI, contact.photoUri)
+        if (savedInstanceState == null) {
+            supportFragmentManager.commit {
+                setReorderingAllowed(true)
+                replace<ListeContactsFragment>(R.id.fragment_container)
             }
-            detailLauncher.launch(intent)
+        }
+
+        supportFragmentManager.addOnBackStackChangedListener {
+            mettreAJourBarreNavigation()
+        }
+        mettreAJourBarreNavigation()
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        supportFragmentManager.popBackStack()
+        return true
+    }
+
+    private fun mettreAJourBarreNavigation() {
+        val enProfondeur = supportFragmentManager.backStackEntryCount > 0
+        supportActionBar?.setDisplayHomeAsUpEnabled(enProfondeur)
+
+        val fragmentActuel = supportFragmentManager.findFragmentById(R.id.fragment_container)
+        supportActionBar?.title = when (fragmentActuel) {
+            is DetailContactFragment -> getString(R.string.titre_detail_contact)
+            is CarteContactFragment -> getString(R.string.titre_carte_contact)
+            else -> getString(R.string.titre_liste_contacts)
         }
     }
 }
