@@ -23,10 +23,6 @@ import com.example.gestioncontacts.databinding.FragmentListeContactsBinding
 import com.example.gestioncontacts.prefs.PreferencesManager
 import kotlinx.coroutines.launch
 
-/**
- * Fragment principal affichant les contacts persistés en SQLite, le filtre de recherche,
- * le bouton d'ajout « + » et l'appel rapide optionnel depuis la liste (TP5-4).
- */
 class ListeContactsFragment : Fragment() {
 
     private var _binding: FragmentListeContactsBinding? = null

@@ -14,10 +14,6 @@ import com.example.gestioncontacts.data.ContactContract.COL_PRENOM
 import com.example.gestioncontacts.data.ContactContract.COL_TELEPHONE
 import com.example.gestioncontacts.data.ContactContract.TABLE_NAME
 
-/**
- * Gestionnaire de la base SQLite contacts.db (singleton thread-safe).
- * Crée la table contacts et insère les données de démonstration au premier lancement.
- */
 class ContactDbHelper private constructor(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
@@ -27,8 +23,6 @@ class ContactDbHelper private constructor(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Les futures migrations de schéma utiliseront des ALTER TABLE incrémentaux
-        // (if (oldVersion < 2) { ... }) afin de préserver les contacts existants.
     }
 
     private fun insererContactsDemo(db: SQLiteDatabase) {

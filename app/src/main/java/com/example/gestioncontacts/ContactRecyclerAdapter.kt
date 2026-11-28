@@ -12,11 +12,6 @@ import com.example.gestioncontacts.data.PhotoStorageHelper
 import com.example.gestioncontacts.databinding.ItemContactBinding
 import com.example.gestioncontacts.prefs.AppPreferences
 
-/**
- * Adaptateur RecyclerView basé sur ListAdapter et DiffUtil (TP5-4).
- * Applique dynamiquement la taille de police, la couleur de texte et l'affichage
- * du bouton d'appel rapide selon les préférences utilisateur.
- */
 class ContactRecyclerAdapter(
     private var preferences: AppPreferences,
     private val onContactClick: (Contact) -> Unit,

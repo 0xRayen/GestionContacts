@@ -11,18 +11,10 @@ import com.example.gestioncontacts.R
 import java.io.File
 import java.io.FileOutputStream
 
-/**
- * Gère la copie des photos de contact dans le stockage interne (filesDir)
- * afin qu'elles restent lisibles après redémarrage de l'appareil.
- */
 object PhotoStorageHelper {
 
     private const val MAX_IMAGE_DIM = 800
 
-    /**
-     * Copie l'image pointée par sourceUri dans filesDir/photos/ et retourne
-     * le chemin absolu du fichier local, ou null en cas d'échec.
-     */
     fun copierImageStockageInterne(context: Context, sourceUri: Uri): String? {
         return try {
             val dossierPhotos = File(context.filesDir, "photos").apply { mkdirs() }
@@ -74,7 +66,6 @@ object PhotoStorageHelper {
                 }
             }
 
-            // Repli par copie directe de flux si le décodage Bitmap échoue
             context.contentResolver.openInputStream(sourceUri)?.use { input ->
                 FileOutputStream(fichierDest).use { output ->
                     input.copyTo(output)
@@ -87,10 +78,6 @@ object PhotoStorageHelper {
         }
     }
 
-    /**
-     * Charge la photo depuis un chemin interne (filesDir) ou une URI dans l'ImageView,
-     * en réinitialisant d'abord l'avatar par défaut pour éviter les artefacts de recyclage.
-     */
     fun chargerPhotoContact(imageView: ImageView, photoPathOrUri: String?) {
         imageView.setImageResource(R.drawable.ic_contact_avatar)
         if (photoPathOrUri.isNullOrBlank()) return

@@ -2,9 +2,6 @@ package com.example.gestioncontacts.data
 
 import android.provider.BaseColumns
 
-/**
- * Contrat SQLite centralisant le nom de la table et les noms de colonnes (TP5-4).
- */
 object ContactContract {
     const val TABLE_NAME = "contacts"
     const val COL_ID = BaseColumns._ID

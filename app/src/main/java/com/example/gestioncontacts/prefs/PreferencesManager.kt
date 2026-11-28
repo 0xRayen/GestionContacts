@@ -4,18 +4,12 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.preference.PreferenceManager
 
-/**
- * Regroupe les valeurs converties des préférences utilisateur prêtes pour l'interface.
- */
 data class AppPreferences(
     val taillePoliceSp: Float,
     val couleurTexte: Int,
     val appelDepuisListe: Boolean
 )
 
-/**
- * Centralise la lecture et la conversion des SharedPreferences gérées par AndroidX Preference.
- */
 class PreferencesManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -53,11 +47,11 @@ class PreferencesManager(context: Context) {
             val codeNormalise = raw?.trim()?.uppercase() ?: DEFAULT_COULEUR_HEX
             val codeAdapte = if (isDarkTheme) {
                 when (codeNormalise) {
-                    "#000000" -> "#F1F5F9" // Noir -> blanc cassé lisible sur fond sombre
-                    "#1565C0" -> "#60A5FA" // Bleu clair lisible
-                    "#2E7D32" -> "#4ADE80" // Vert clair lisible
-                    "#C62828" -> "#F87171" // Rouge clair lisible
-                    "#6A1B9A" -> "#C084FC" // Violet clair lisible
+                    "#000000" -> "#F1F5F9"
+                    "#1565C0" -> "#60A5FA"
+                    "#2E7D32" -> "#4ADE80"
+                    "#C62828" -> "#F87171"
+                    "#6A1B9A" -> "#C084FC"
                     else -> codeNormalise
                 }
             } else {

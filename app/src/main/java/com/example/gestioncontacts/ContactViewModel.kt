@@ -13,10 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * ViewModel partagé entre les Fragments (TP5-4).
- * Délègue toutes les opérations SQLite au ContactDao sur Dispatchers.IO.
- */
 class ContactViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dao = ContactDao(application)

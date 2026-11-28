@@ -30,9 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Fragment de création, consultation, modification et suppression d'un contact (TP5-4).
- */
 class DetailContactFragment : Fragment() {
 
     private var _binding: FragmentDetailContactBinding? = null

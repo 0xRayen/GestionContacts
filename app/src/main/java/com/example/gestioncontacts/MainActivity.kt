@@ -8,9 +8,6 @@ import androidx.fragment.app.commit
 import androidx.fragment.app.replace
 import com.example.gestioncontacts.databinding.ActivityMainBinding
 
-/**
- * Activité unique hébergeant les fragments dynamiques et le menu Paramètres (TP5-4).
- */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding

@@ -14,11 +14,6 @@ import com.example.gestioncontacts.data.ContactContract.COL_PRENOM
 import com.example.gestioncontacts.data.ContactContract.COL_TELEPHONE
 import com.example.gestioncontacts.data.ContactContract.TABLE_NAME
 
-/**
- * DAO regroupant toutes les requêtes SQLite sur la table contacts.
- * Toutes les requêtes paramétrées utilisent ? afin d'éviter toute injection SQL
- * et de supporter les apostrophes dans les saisies utilisateur.
- */
 class ContactDao(private val helper: ContactDbHelper) {
 
     constructor(context: Context) : this(ContactDbHelper.getInstance(context))
