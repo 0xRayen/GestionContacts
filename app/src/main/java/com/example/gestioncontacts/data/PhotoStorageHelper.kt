@@ -3,7 +3,9 @@ package com.example.gestioncontacts.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.widget.ImageView
 import com.example.gestioncontacts.R
 import java.io.File
@@ -25,6 +27,27 @@ object PhotoStorageHelper {
         return try {
             val dossierPhotos = File(context.filesDir, "photos").apply { mkdirs() }
             val fichierDest = File(dossierPhotos, "contact_${System.currentTimeMillis()}.jpg")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val source = ImageDecoder.createSource(context.contentResolver, sourceUri)
+                val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val w = info.size.width
+                    val h = info.size.height
+                    if (w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM) {
+                        val scale = minOf(MAX_IMAGE_DIM.toFloat() / w, MAX_IMAGE_DIM.toFloat() / h)
+                        decoder.setTargetSize(
+                            (w * scale).toInt().coerceAtLeast(1),
+                            (h * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+                FileOutputStream(fichierDest).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                }
+                bitmap.recycle()
+                return fichierDest.absolutePath
+            }
 
             val optionsBounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(sourceUri)?.use { input ->

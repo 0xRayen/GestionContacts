@@ -210,7 +210,7 @@ class DetailContactFragment : Fragment() {
             ).show()
             return
         }
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telephone"))
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", telephone, null))
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
@@ -232,7 +232,8 @@ class DetailContactFragment : Fragment() {
             ).show()
             return
         }
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")).apply {
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
             putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
         }
         try {

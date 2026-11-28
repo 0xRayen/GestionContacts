@@ -111,7 +111,7 @@ class ListeContactsFragment : Fragment() {
             ).show()
             return
         }
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telephone"))
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", telephone, null))
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
