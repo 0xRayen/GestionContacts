@@ -16,11 +16,6 @@ import androidx.core.content.FileProvider
 import com.example.gestioncontacts.databinding.ActivityDetailBinding
 import java.io.File
 
-/**
- * Activité de consultation et modification d'un contact (Version 2 / TP5-2).
- * Gère les Intents implicites (appel, e-mail), la sélection de photo depuis la galerie,
- * la prise de photo via caméra + FileProvider, et le retour de résultat à MainActivity.
- */
 class DetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDetailBinding
@@ -38,7 +33,6 @@ class DetailActivity : AppCompatActivity() {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: Exception) {
-                // Certains fournisseurs n'accordent pas de permission persistante
             }
             currentPhotoUri = uri.toString()
             ContactListAdapter.afficherPhotoContact(binding.ivPhotoDetail, currentPhotoUri)

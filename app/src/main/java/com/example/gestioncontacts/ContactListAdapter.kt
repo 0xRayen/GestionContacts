@@ -9,10 +9,6 @@ import android.widget.ArrayAdapter
 import android.widget.ImageView
 import com.example.gestioncontacts.databinding.ItemContactBinding
 
-/**
- * Adaptateur personnalisé pour afficher chaque contact dans une ListView (TP5-2).
- * Réutilise les vues via ViewBinding stocké dans convertView.tag.
- */
 class ContactListAdapter(
     context: Context,
     contacts: MutableList<Contact>
@@ -38,10 +34,6 @@ class ContactListAdapter(
     }
 
     companion object {
-        /**
-         * Charge la photo d'un contact depuis son URI ou réinitialise l'avatar par défaut
-         * afin d'éviter les artefacts lors du recyclage des vues.
-         */
         fun afficherPhotoContact(imageView: ImageView, uriString: String?) {
             imageView.setImageResource(R.drawable.ic_contact_avatar)
             if (uriString.isNullOrBlank()) return

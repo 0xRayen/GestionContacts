@@ -7,10 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.gestioncontacts.databinding.ActivityMainBinding
 
-/**
- * Activité principale (Version 2 / TP5-2) : affiche la liste des contacts
- * dans une ListView personnalisée et ouvre DetailActivity au clic sur un contact.
- */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding

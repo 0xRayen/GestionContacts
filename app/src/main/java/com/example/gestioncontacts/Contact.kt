@@ -1,8 +1,5 @@
 package com.example.gestioncontacts
 
-/**
- * Modèle métier représentant un contact (TP5-2 / Version 2).
- */
 data class Contact(
     val id: Long,
     val nom: String,
