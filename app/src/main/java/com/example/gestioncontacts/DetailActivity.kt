@@ -137,7 +137,7 @@ class DetailActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.msg_telephone_vide), Toast.LENGTH_SHORT).show()
             return
         }
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telephone"))
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", telephone, null))
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
@@ -152,7 +152,8 @@ class DetailActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.msg_email_vide), Toast.LENGTH_SHORT).show()
             return
         }
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")).apply {
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
             putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
         }
         try {
