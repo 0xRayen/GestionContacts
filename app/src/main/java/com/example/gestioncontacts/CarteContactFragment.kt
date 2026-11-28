@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commitNow
@@ -96,13 +95,13 @@ class CarteContactFragment : Fragment() {
             latitude: Double?,
             longitude: Double?
         ): CarteContactFragment = CarteContactFragment().apply {
-            arguments = bundleOf(
-                ARG_CONTACT_ID to contactId,
-                ARG_NOM_COMPLET to nomComplet,
-                ARG_HAS_COORDS to (latitude != null && longitude != null),
-                ARG_LATITUDE to (latitude ?: Double.NaN),
-                ARG_LONGITUDE to (longitude ?: Double.NaN)
-            )
+            arguments = Bundle().apply {
+                putLong(ARG_CONTACT_ID, contactId)
+                putString(ARG_NOM_COMPLET, nomComplet)
+                putBoolean(ARG_HAS_COORDS, latitude != null && longitude != null)
+                putDouble(ARG_LATITUDE, latitude ?: Double.NaN)
+                putDouble(ARG_LONGITUDE, longitude ?: Double.NaN)
+            }
         }
     }
 }

@@ -14,7 +14,6 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.commit
@@ -35,6 +34,7 @@ class DetailContactFragment : Fragment() {
     private var contactId: Long = -1L
     private var currentPhotoUri: String? = null
     private var pendingCameraUri: String? = null
+    private var donneesInitialisees: Boolean = false
 
     private val galerieLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -92,6 +92,11 @@ class DetailContactFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         contactId = requireArguments().getLong(ARG_CONTACT_ID, -1L)
+        if (savedInstanceState != null) {
+            donneesInitialisees = savedInstanceState.getBoolean(STATE_DONNEES_INITIALISEES, false)
+            currentPhotoUri = savedInstanceState.getString(STATE_PHOTO_URI)
+            pendingCameraUri = savedInstanceState.getString(STATE_PENDING_CAMERA_URI)
+        }
     }
 
     override fun onCreateView(
@@ -117,7 +122,7 @@ class DetailContactFragment : Fragment() {
             return
         }
 
-        if (savedInstanceState == null) {
+        if (!donneesInitialisees) {
             binding.etNom.setText(contact.nom)
             binding.etPrenom.setText(contact.prenom)
             binding.etTelephone.setText(contact.telephone)
@@ -125,9 +130,7 @@ class DetailContactFragment : Fragment() {
             binding.etLatitude.setText(contact.latitude?.toString().orEmpty())
             binding.etLongitude.setText(contact.longitude?.toString().orEmpty())
             currentPhotoUri = contact.photoUri
-        } else {
-            currentPhotoUri = savedInstanceState.getString(STATE_PHOTO_URI)
-            pendingCameraUri = savedInstanceState.getString(STATE_PENDING_CAMERA_URI)
+            donneesInitialisees = true
         }
 
         ContactRecyclerAdapter.afficherPhotoContact(binding.ivPhotoDetail, currentPhotoUri)
@@ -136,6 +139,7 @@ class DetailContactFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_DONNEES_INITIALISEES, donneesInitialisees)
         outState.putString(STATE_PHOTO_URI, currentPhotoUri)
         outState.putString(STATE_PENDING_CAMERA_URI, pendingCameraUri)
     }
@@ -160,7 +164,7 @@ class DetailContactFragment : Fragment() {
             ).show()
             return
         }
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telephone"))
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", telephone, null))
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
@@ -182,7 +186,8 @@ class DetailContactFragment : Fragment() {
             ).show()
             return
         }
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")).apply {
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
             putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
         }
         try {
@@ -392,12 +397,15 @@ class DetailContactFragment : Fragment() {
 
     companion object {
         private const val ARG_CONTACT_ID = "arg_contact_id"
+        private const val STATE_DONNEES_INITIALISEES = "state_donnees_initialisees"
         private const val STATE_PHOTO_URI = "state_photo_uri"
         private const val STATE_PENDING_CAMERA_URI = "state_pending_camera_uri"
 
         fun newInstance(contactId: Long): DetailContactFragment =
             DetailContactFragment().apply {
-                arguments = bundleOf(ARG_CONTACT_ID to contactId)
+                arguments = Bundle().apply {
+                    putLong(ARG_CONTACT_ID, contactId)
+                }
             }
     }
 }
