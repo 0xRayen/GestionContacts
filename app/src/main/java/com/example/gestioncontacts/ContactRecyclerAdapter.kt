@@ -9,10 +9,6 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.gestioncontacts.databinding.ItemContactBinding
 
-/**
- * Adaptateur RecyclerView basé sur ListAdapter et DiffUtil (TP5-3).
- * Identifie chaque contact par son id stable plutôt que par sa position.
- */
 class ContactRecyclerAdapter(
     private val onContactClick: (Contact) -> Unit
 ) : ListAdapter<Contact, ContactRecyclerAdapter.ContactViewHolder>(DIFF_CALLBACK) {

@@ -13,9 +13,6 @@ import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 
-/**
- * Fragment affichant la position GPS d'un contact sur Google Maps avec un marqueur (TP5-3).
- */
 class CarteContactFragment : Fragment() {
 
     private var _binding: FragmentCarteContactBinding? = null

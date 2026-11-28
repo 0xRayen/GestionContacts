@@ -6,9 +6,6 @@ import androidx.fragment.app.commit
 import androidx.fragment.app.replace
 import com.example.gestioncontacts.databinding.ActivityMainBinding
 
-/**
- * Activité unique hébergeant les fragments dynamiques dans FragmentContainerView (TP5-3).
- */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding

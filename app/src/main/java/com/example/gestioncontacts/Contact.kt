@@ -1,9 +1,5 @@
 package com.example.gestioncontacts
 
-/**
- * Modèle métier représentant un contact (TP5-3 / Version 3).
- * Étendu avec les coordonnées GPS optionnelles latitude et longitude.
- */
 data class Contact(
     val id: Long,
     val nom: String,

@@ -9,10 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/**
- * ViewModel partagé entre les Fragments via activityViewModels() (TP5-3).
- * Conserve la collection de contacts en mémoire et le filtre courant lors des rotations.
- */
 class ContactViewModel : ViewModel() {
 
     private val _contacts = MutableStateFlow(demoContacts())

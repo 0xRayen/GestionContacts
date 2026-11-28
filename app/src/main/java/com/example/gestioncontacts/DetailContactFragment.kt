@@ -20,10 +20,6 @@ import androidx.fragment.app.commit
 import com.example.gestioncontacts.databinding.FragmentDetailContactBinding
 import java.io.File
 
-/**
- * Fragment de consultation et modification d'un contact (TP5-3).
- * Gère les actions téléphone, e-mail, galerie, caméra, coordonnées GPS et ouverture de la carte.
- */
 class DetailContactFragment : Fragment() {
 
     private var _binding: FragmentDetailContactBinding? = null
@@ -46,7 +42,6 @@ class DetailContactFragment : Fragment() {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: Exception) {
-                // Certains fournisseurs ne prennent pas en charge la permission persistante
             }
             currentPhotoUri = uri.toString()
             ContactRecyclerAdapter.afficherPhotoContact(binding.ivPhotoDetail, currentPhotoUri)

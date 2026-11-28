@@ -1,8 +1,5 @@
 package com.example.gestioncontacts
 
-/**
- * Règles de validation et de filtrage des contacts (testables en JUnit pur).
- */
 object ContactValidator {
 
     enum class CoordError {

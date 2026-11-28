@@ -17,9 +17,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.gestioncontacts.databinding.FragmentListeContactsBinding
 import kotlinx.coroutines.launch
 
-/**
- * Fragment principal affichant la liste filtrable des contacts dans une RecyclerView (TP5-3).
- */
 class ListeContactsFragment : Fragment() {
 
     private var _binding: FragmentListeContactsBinding? = null
